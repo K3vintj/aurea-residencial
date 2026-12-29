@@ -6,6 +6,21 @@ import path from 'node:path'
 
 import siteConfiguration from './.figma/make/site.json'
 
+const pagesBase = process.env.GITHUB_PAGES === 'true' ? '/aurea-residencial/' : '/'
+
+function rewritePublicCssUrls(): Plugin {
+  let base = '/'
+  return {
+    name: 'rewrite-public-css-urls',
+    configResolved(config) {
+      base = config.base
+    },
+    transform(code, id) {
+      if (base === '/' || !id.replace(/\\/g, '/').includes('/src/index.css')) return null
+      return code.replaceAll('url("/', `url("${base}`)
+    },
+  }
+}
 
 // Vite config — https://vitejs.dev/config/
 export default defineConfig(({ mode }) => {
@@ -13,7 +28,7 @@ export default defineConfig(({ mode }) => {
   const emitSourcemaps = mode === 'development'
 
   return {
-    base: process.env.FIGMA_PUBLIC_URL ? `${process.env.FIGMA_PUBLIC_URL}/` : '/',
+    base: process.env.FIGMA_PUBLIC_URL ? `${process.env.FIGMA_PUBLIC_URL}/` : pagesBase,
     build: {
       sourcemap: emitSourcemaps ? 'inline' : false,
       minify: !emitSourcemaps,
@@ -21,6 +36,7 @@ export default defineConfig(({ mode }) => {
     plugins: [
 react(),
       tailwindcss(),
+      rewritePublicCssUrls(),
       figmaSiteConfiguration(siteConfiguration),
       figmaPublicDirSync(),
       figmaErrorOverlayReplay(),
